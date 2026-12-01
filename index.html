@@ -288,6 +288,8 @@ footer b{color:var(--ink)}
 .tl-chips{display:flex;gap:6px;flex-wrap:wrap}
 .tl-chip{font-size:12px;font-weight:700;color:#fff;padding:3px 9px;border-radius:6px;background:var(--brand-fill)}
 .tl-chip.multi{background:var(--bar-blue)}
+.tl-chip.pending,.tl-bar.pending{background:transparent;color:var(--ink-soft);border:1.5px dashed var(--ink-soft)}
+.legend-dot.pending{background:transparent;border:1.5px dashed var(--ink-soft)}
 .timeline-scroll{display:none}
 .timeline-legend .hint{margin-left:0!important;flex-basis:100%}
 @media (max-width:640px){
@@ -312,7 +314,7 @@ a.tag.maplink{cursor:pointer}
     <div class="header-text">
       <div class="eyebrow">Évaluation externe HAS</div>
       <h1>Visites d'évaluation HAS — Nov. 2026 – Fév. 2027</h1>
-      <p class="sub">Calendrier et planning détaillé des visites d'évaluation programmées par la Haute Autorité de Santé (nov. 2026 – fév. 2027) pour 24 structures. L'IME Arc-en-Ciel (6 accompagnés traceurs, chapitres 2 et 3 le 5 nov.) et le SESSAD Moinandzia (8 accompagnés traceurs, chapitres 2 et 3 le 6 nov.) ont chacun leur programme, sur 4 antennes : Chirongui, Combani, Tsoundzou II, Petite-Terre.</p>
+      <p class="sub">Calendrier et planning détaillé des visites d'évaluation programmées par la Haute Autorité de Santé (nov. 2026 – fév. 2027). L'IME Arc-en-Ciel (6 accompagnés traceurs, chapitres 2 et 3 le 5 nov.) et le SESSAD Moinandzia (8 accompagnés traceurs, chapitres 2 et 3 le 6 nov.) ont chacun leur programme, sur 4 antennes : Chirongui, Combani, Tsoundzou II, Petite-Terre.</p>
       <div class="stats" id="statsRow"></div>
     </div>
   </div>
@@ -350,9 +352,10 @@ a.tag.maplink{cursor:pointer}
   <section id="panel-cal" role="tabpanel">
     <div class="timeline-wrap">
       <div class="timeline-legend">
-        <span><span class="legend-dot" style="background:var(--brand-fill)"></span>Visite (1–2 jours)</span>
+        <span><span class="legend-dot" style="background:var(--brand-fill)"></span>Visite programmée (1–2 jours)</span>
         <span><span class="legend-dot" style="background:var(--bar-blue)"></span>Visite multi-sites</span>
-        <span class="hint" style="margin-left:auto">Cliquer une structure pour ouvrir son planning détaillé · 📍 ouvre l'itinéraire dans Google Maps</span>
+        <span><span class="legend-dot pending"></span>Dates prévues — programme HAS non reçu</span>
+        <span class="hint" style="margin-left:auto">Cliquer une structure pour ouvrir son planning détaillé · 📍 ouvre l'emplacement dans Google Maps</span>
       </div>
       <div class="timeline-scroll">
         <div class="timeline" id="timeline"></div>
@@ -832,7 +835,7 @@ const DATA = [
  "ref":{"dir":"Mohamadi AHMED","cds":"Binty YOUSSOUF","tel":"+262 639 09 70 80","site":"Poroani / Tsararano / Barakani"},"refByDay":null},
 
 {"sv":"CAMSP Maecha","dy":[
- {"t":"P R E M I E R J O U R : 17/12/26","d":"2026-12-17","s":[
+ {"t":"P R E M I E R J O U R : 16/12/26","d":"2026-12-16","s":[
   {"h":"08h-8h30","na":"Réunion d’ouverture","th":"","fo":FO_GOUV,"li":"","ev":"BH / AH"},
   {"h":"08h30-9h00","na":"Visite de l’ESSMS","th":"","fo":"","li":"","ev":""},
   {"h":"9h00-9h30 / / 9h30-10h00","na":"Entretien individuel","th":TH_T(1)+" / "+TH_T(2),"fo":FO_CHOIX,"li":"Mamoudzou (Maécha)","ev":"BH"},
@@ -845,7 +848,7 @@ const DATA = [
   {"h":"15h00-15h30","na":"Consultation documentaire","th":"","fo":"","li":"Mamoudzou (Maécha)","ev":"BH"},
   {"h":"15h00-15h30","na":"Observation des pratiques","th":"","fo":"","li":"Mamoudzou (Maécha)","ev":"AH"},
   {"n":"15h30-16h30 Synthèse entre évaluateurs (Hors ESSMS)"}]},
- {"t":"D E U X I E M E J O U R : 18/12/26","d":"2026-12-18","s":[
+ {"t":"D E U X I E M E J O U R : 17/12/26","d":"2026-12-17","s":[
   {"h":"08h00-08h30","na":"Entretien collectif / Debriefing","th":"","fo":"Gouvernance","li":"Mamoudzou (Maécha)","ev":"BH/AH"},
   {"h":"08h30-12h00","na":"Entretien collectif","th":TH_CH3_ESSMS,"fo":"Gouvernance / au Siège","li":"","ev":"BH","siege":true},
   {"h":"08h30-12h00","na":"Entretien collectif","th":TH_CH2_A,"fo":"Professionnels / sur site","li":"Mamoudzou (Maécha)","ev":"AH"},
@@ -1017,7 +1020,8 @@ function cssEsc(s){ return s.replace(/[^a-zA-Z0-9_-]/g,'_'); }
 (function initTimeline(){
   const rows = DATA.map(p=>{
     const dates = p.dy.map(d=>d.d).filter(Boolean);
-    return {sv:p.sv, start:dates[0], end:dates[dates.length-1], n: p.dy.length, multi: !!p.multi};
+    return {sv:p.sv, start:dates[0], end:dates[dates.length-1], n: p.dy.length, multi: !!p.multi,
+            pending: p.dy.every(d=>d.s.every(s=>s.n && /non encore reçu/.test(s.n)))};
   }).sort((a,b)=> a.start < b.start ? -1 : 1);
 
   const all = rows.flatMap(r=>[r.start,r.end]).map(parseISO);
@@ -1055,8 +1059,8 @@ function cssEsc(s){ return s.replace(/[^a-zA-Z0-9_-]/g,'_'); }
     row.className = 'tl-row';
     row.innerHTML = `
       <div class="tl-name" title="${r.sv}">${r.sv}</div>
-      <div class="tl-track">${grid}${bar(r.start,r.end,r.n,r.multi?'multi':'',lab(r.start),
-        `${r.sv} — ${fmtDate(r.start)} au ${fmtDate(r.end)} (${r.n} jour${r.n>1?'s':''})`)}</div>`;
+      <div class="tl-track">${grid}${bar(r.start,r.end,r.n,r.pending?'pending':(r.multi?'multi':''),lab(r.start),
+        `${r.sv} — ${r.start===r.end ? fmtDate(r.start) : fmtDate(r.start)+' au '+fmtDate(r.end)} (${r.n} jour${r.n>1?'s':''})`)}</div>`;
     row.querySelector('.tl-name').addEventListener('click',()=>goToDetail(r.sv));
     row.querySelectorAll('.tl-bar').forEach(b=>b.addEventListener('click',()=>{
       goToDetail(r.sv);
@@ -1071,7 +1075,7 @@ function cssEsc(s){ return s.replace(/[^a-zA-Z0-9_-]/g,'_'); }
     it.className = 'tl-item';
     const pins = pinsOfStruct(r.sv);
     it.innerHTML = `<button type="button" class="tl-main"><b>${r.sv}</b><div class="tl-chips">`+
-      `<span class="tl-chip${r.multi?' multi':''}">Visite ${rg(r.start,r.end)}</span></div></button>`+
+      `<span class="tl-chip${r.pending?' pending':(r.multi?' multi':'')}">${r.pending?'Dates prévues':'Visite'} ${rg(r.start,r.end)}</span></div></button>`+
       (pins ? `<div class="tl-pins">${pins}</div>` : '');
     it.querySelector('.tl-main').addEventListener('click',()=>goToDetail(r.sv));
     list.appendChild(it);
